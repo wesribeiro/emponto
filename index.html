@@ -526,6 +526,14 @@ html[data-theme="marigold"][data-mode="dark"]{
 html[data-mode="dark"] .history-mode-banner{background:color-mix(in srgb,var(--violet-soft) 88%,var(--paper));border-color:color-mix(in srgb,var(--violet) 35%,var(--line))}
 html[data-mode="dark"] .off-day-banner{background:color-mix(in srgb,var(--mint-soft) 80%,var(--paper))}
 
+
+.remove-event-btn{display:block;width:100%;margin-top:10px;padding:10px 12px;border:1px solid #d65b62;border-radius:10px;background:color-mix(in srgb,#d65b62 10%,transparent);color:#c74650;font-size:11px;font-weight:800}
+.remove-event-btn:active{transform:translateY(1px)}
+
+
+.reopen-day-btn{flex:0 0 auto;border:1px solid var(--accent,var(--line));border-radius:10px;padding:9px 11px;background:var(--accent-soft,var(--paper));color:var(--accent-strong,var(--ink));font-size:9px;font-weight:850}
+.reopen-day-btn:disabled{opacity:.72;cursor:default}
+
 </style>
 </head>
 <body>
@@ -548,6 +556,7 @@ html[data-mode="dark"] .off-day-banner{background:color-mix(in srgb,var(--mint-s
    <div class="history-mode-banner" id="historyModeBanner" hidden>
     <div class="history-mode-copy"><strong>CONSULTANDO DIA ANTERIOR</strong><span id="historyModeDate">Você está visualizando registros históricos.</span></div>
     <div class="history-mode-actions">
+     <button class="reopen-day-btn" id="reopenDayBtn" type="button" onclick="reopenSelectedDay()" hidden>↻ Reabrir para edição</button>
      <button class="off-toggle-btn" id="offToggleBtn" type="button" onclick="toggleSelectedDayOff()">☀ Marcar como folga</button>
      <button class="return-today-btn" type="button" onclick="returnToToday()"><span aria-hidden="true">↩</span> Voltar para hoje</button>
     </div>
@@ -712,7 +721,7 @@ function persist(){
   localStorage.setItem('jornada_v3_cfg',JSON.stringify(cfg));
   localStorage.setItem('jornada_v3_day',JSON.stringify(day));
   localStorage.setItem('jornada_v3_history',JSON.stringify(history));
-  dayStore[day.date]={date:day.date,events:day.events||[],closed:!!day.closed,off:!!day.off};
+  dayStore[day.date]={date:day.date,events:day.events||[],closed:!!day.closed,off:!!day.off,reopened:!!day.reopened};
   localStorage.setItem('jornada_v1_days',JSON.stringify(dayStore));
   localStorage.setItem('jornada_v3_appearance',JSON.stringify(appearance));
   if(day.closed){const c=calculate();history=history.filter(x=>x.date!==day.date);history.unshift({date:day.date,events:day.events,worked:c.worked,extra:c.extraMinutes,value:c.totalValue});localStorage.setItem('jornada_v3_history',JSON.stringify(history))}
@@ -820,6 +829,7 @@ function renderToday(){
  const historical=day.date!==todayISO();
  $('dateLabel').textContent=(historical?'Consulta histórica · ':'')+dayDate(day.date).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
  const historyBanner=$('historyModeBanner');if(historyBanner){historyBanner.hidden=!historical;$('historyModeDate').textContent=dayDate(day.date).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+' · consulta e edição desta data';}
+ const reopenBtn=$('reopenDayBtn');if(reopenBtn){reopenBtn.hidden=!historical||(!day.closed&&!day.events.some(e=>e.type==='out'));reopenBtn.textContent=day.reopened?'✓ Dia reaberto para edição':'↻ Reabrir para edição';reopenBtn.disabled=!!day.reopened;}
  const offToggle=$('offToggleBtn');if(offToggle)offToggle.textContent=day.off?'✓ Remover marcação de folga':'☀ Marcar como folga';
  const summaryLabel=document.querySelector('.summary-clock span');if(summaryLabel)summaryLabel.textContent=historical?'Dia consultado · Resumo':'Horário atual · Resumo do dia';
  const offBanner=$('offDayBanner');if(offBanner)offBanner.hidden=!day.off;
@@ -827,8 +837,8 @@ function renderToday(){
  $('nextAction').querySelector('.action-name').textContent=n.label;$('nextAction').disabled=!n.type||day.closed||historical;
  const isWorking=c.open!==null;const isPaused=!!c.activePause;
  $('pauseAction').disabled=!isWorking||day.closed||historical;$('finishAction').disabled=!isWorking||day.closed||historical;
- const dayStatus=historical?'Dia consultado':day.off?'Folga':day.closed||c.state==='finished'?'Jornada finalizada':isPaused?'Em intervalo':isWorking?'Em expediente':'Aguardando entrada';$('dayStateBadge').textContent=historical?'Consulta histórica':dayStatus;$('dayBadge').textContent=historical?'Dia anterior':day.off?'Folga':dayStatus;
- $('statusText').textContent=historical?'Consulta de registros anteriores':day.off?'Dia de folga. Não há jornada prevista.':day.closed||c.state==='finished'?'Jornada finalizada':isPaused?(c.activePause.kind==='lunch'?'Intervalo de almoço em andamento':'Pausa em andamento'):isWorking?'Contagem de trabalho ativa':'Aguardando registro de entrada';
+ const dayStatus=historical?(day.reopened?'Dia reaberto para edição':'Dia consultado'):day.off?'Folga':day.closed||c.state==='finished'?'Jornada finalizada':isPaused?'Em intervalo':isWorking?'Em expediente':'Aguardando entrada';$('dayStateBadge').textContent=historical?(day.reopened?'Reaberto para edição':'Consulta histórica'):dayStatus;$('dayBadge').textContent=historical?'Dia anterior':day.off?'Folga':dayStatus;
+ $('statusText').textContent=historical?(day.reopened?'Dia reaberto. Toque em qualquer horário registrado para editar, inclusive a saída.':'Consulta de registros anteriores'):day.off?'Dia de folga. Não há jornada prevista.':day.closed||c.state==='finished'?'Jornada finalizada':isPaused?(c.activePause.kind==='lunch'?'Intervalo de almoço em andamento':'Pausa em andamento'):isWorking?'Contagem de trabalho ativa':'Aguardando registro de entrada';
  $('statusLed').className='status-led'+(isWorking?' active':isPaused?' pause':'');
  $('normalValue').textContent=currency(c.normalValue);$('extraValue').textContent=currency(c.extraValue);$('normalPotential').textContent=currency(c.normalPotential);$('extraPotential').textContent=currency(c.extraPotential);$('financeTotal').textContent=currency(c.totalValue);$('financePotential').textContent=currency(c.totalPotential);
  const np=Math.min(100,c.normalMinutes/Math.max(1,c.normal)*100),ep=Math.min(100,c.extraMinutes/Math.max(1,c.heTarget)*100);
@@ -846,12 +856,32 @@ function renderToday(){
  $('alerts').innerHTML=alerts.map(a=>`<div class="alert error">${a}</div>`).join('');
 }
 function navigate(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='settings')loadSettingsForm();if(page==='month')renderMonth()}
-function openModal(options){modalState={...options,digits:(options.value||'').replace(':','')};$('modalTitle').textContent=options.title||'Registrar horário';$('modalHint').textContent=options.mode==='edit'?'Altere o horário. Todos os cálculos serão atualizados.':'Digite o horário no formato HH:MM.';updateKeyDisplay();$('keyGrid').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button class="key ${k==='✓'?'confirm':''}" onclick="keyPress('${k}')">${k}</button>`).join('');$('modalExtra').innerHTML=options.mode==='manual'?`<select id="manualType">${['in','lunch','returnLunch','pause','resume','out'].map(t=>`<option value="${t}" ${t===options.type?'selected':''}>${labelType(t)}</option>`).join('')}</select>`:'';$('modal').classList.add('open')}
+function openModal(options){modalState={...options,digits:(options.value||'').replace(':','')};$('modalTitle').textContent=options.title||'Registrar horário';$('modalHint').textContent=options.mode==='edit'?'Altere o horário. Todos os cálculos serão atualizados.':'Digite o horário no formato HH:MM.';updateKeyDisplay();$('keyGrid').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type="button" class="key ${k==='✓'?'confirm':''}" onclick="keyPress('${k}')">${k}</button>`).join('');$('modalExtra').innerHTML=options.mode==='manual'?`<select id="manualType">${['in','lunch','returnLunch','pause','resume','out'].map(t=>`<option value="${t}" ${t===options.type?'selected':''}>${labelType(t)}</option>`).join('')}</select>`:(options.mode==='edit'&&['pause','resume'].includes(options.type)?`<button type="button" class="remove-event-btn" onclick="removeSelectedPause()">Remover esta pausa</button>`:'');$('modal').classList.add('open')}
 function updateKeyDisplay(){const d=(modalState.digits||'').padEnd(4,'_');$('keyDisplay').textContent=d.slice(0,2)+':'+d.slice(2)}
-function keyPress(k){if(k==='✓')return;if(k==='⌫')modalState.digits=modalState.digits.slice(0,-1);else if(modalState.digits.length<4)modalState.digits+=k;updateKeyDisplay()}
+function keyPress(k){if(k==='✓'){confirmModal();return}if(k==='⌫')modalState.digits=modalState.digits.slice(0,-1);else if(modalState.digits.length<4)modalState.digits+=k;updateKeyDisplay()}
 function closeModal(){$('modal').classList.remove('open')}
 function openManual(){openModal({mode:'manual',type:nextEvent().type||'out',title:'Registrar horário manualmente'})}
 function editEvent(index){const events=sortedEvents(),event=events[index];openModal({mode:'edit',index,eventId:event.created,type:event.type,value:event.time,title:'Editar '+labelType(event.type)})}
+function removeSelectedPause(){
+ const selected=day.events.find(e=>e.created===modalState.eventId);
+ if(!selected||!['pause','resume'].includes(selected.type))return;
+ const ordered=sortedEvents(),pairs=[];let openPause=null;
+ for(const e of ordered){
+  if(e.type==='pause')openPause=e;
+  else if(e.type==='resume'&&openPause){pairs.push([openPause,e]);openPause=null}
+ }
+ let removeIds=[selected.created];
+ const pair=pairs.find(pair=>pair.some(e=>e.created===selected.created));
+ if(pair)removeIds=pair.map(e=>e.created);
+ const description=pair?'Este intervalo será removido por completo (início e retorno).':'O início desta pausa será removido.';
+ if(!confirm(description+' Os cálculos e a previsão de saída serão atualizados. Continuar?'))return;
+ day.events=day.events.filter(e=>!removeIds.includes(e.created));
+ day.closed=getIntervals().state==='finished';
+ history=history.filter(x=>x.date!==day.date);
+ if(day.closed)closeDayData();
+ closeModal();renderAll();persist();
+}
+
 function openTimeSetting(id){openModal({mode:'setting',setting:id,value:cfg[id],title:id==='daily'?'Jornada normal diária':'Meta diária de horas extras'})}
 function confirmModal(){
  const raw=modalState.digits||'';if(raw.length!==4){alert('Informe os quatro dígitos do horário.');return}
@@ -866,7 +896,7 @@ function confirmModal(){
  }
  else if(modalState.mode==='edit'){
   const event=day.events.find(e=>e.created===modalState.eventId);
-  if(event){event.time=value;day.events.sort((a,b)=>a.time.localeCompare(b.time));day.closed=getIntervals().state==='finished';history=history.filter(x=>x.date!==day.date);if(day.closed)closeDayData()}
+  if(event){event.time=value;day.events.sort((a,b)=>a.time.localeCompare(b.time));day.closed=getIntervals().state==='finished'&&!day.reopened;history=history.filter(x=>x.date!==day.date);if(day.closed)closeDayData()}
  }
  else if(modalState.mode==='new'){day.events.push({type:modalState.type,time:value,created:Date.now()+Math.random()});day.events.sort((a,b)=>a.time.localeCompare(b.time))}
  closeModal();renderAll();persist();
@@ -964,13 +994,22 @@ function renderMonth(){
 function changeMonth(delta){monthOffset+=delta;renderMonth()}
 function returnToToday(){
  const date=todayISO(),saved=dayStore[date]||null;
- day=saved?{date,events:(saved.events||[]).map(e=>({...e})),closed:!!saved.closed,off:!!saved.off}:{date,events:[],closed:false,off:false};
+ day=saved?{date,events:(saved.events||[]).map(e=>({...e})),closed:!!saved.closed,off:!!saved.off,reopened:!!saved.reopened}:{date,events:[],closed:false,off:false,reopened:false};
  renderAll();navigate('today');
+}
+function reopenSelectedDay(){
+ if(day.date===todayISO()){alert('A jornada de hoje já pode ser editada diretamente.');return}
+ if(day.reopened)return;
+ if(!day.events.length){alert('Este dia ainda não possui registros para reabrir.');return}
+ if(!confirm('Reabrir este dia para edição? Os horários existentes serão preservados. Você poderá alterar a entrada, almoço, pausas e principalmente a saída.'))return;
+ day.closed=false;day.reopened=true;
+ history=history.filter(x=>x.date!==day.date);
+ persist();renderAll();renderMonth();
 }
 function selectDate(date){
  const saved=dayStore[date]||history.find(x=>x.date===date)||null;
- day=saved?{date,events:(saved.events||[]).map(e=>({...e})),closed:!!saved.closed,off:!!saved.off}:{date,events:[],closed:false,off:false};
- if(date===todayISO()&&!saved)day={date,events:[],closed:false,off:false};
+ day=saved?{date,events:(saved.events||[]).map(e=>({...e})),closed:!!saved.closed,off:!!saved.off,reopened:!!saved.reopened}:{date,events:[],closed:false,off:false,reopened:false};
+ if(date===todayISO()&&!saved)day={date,events:[],closed:false,off:false,reopened:false};
  renderAll();navigate('today');
 }
 function markSelectedDayOff(){

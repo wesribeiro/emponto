@@ -31,9 +31,12 @@ Não há etapa de compilação. O Netlify publica a pasta diretamente.
 - Relógio e resumo financeiro expansível.
 - Registro sequencial de entrada, almoço, retorno, pausa, retomada e saída.
 - Registro manual e edição de horários existentes.
+- Tecla de confirmação (✓) do teclado numérico confirma o horário digitado.
+- Exclusão de pausa acidental: ao editar o início ou retorno de uma pausa, é possível remover o intervalo; se os dois eventos estiverem registrados, ambos são removidos juntos.
 - Sugestão de saída normal e com hora extra.
 - Progresso financeiro do dia.
 - Modo de consulta histórica, sem permitir novos registros automáticos naquela data.
+- Ação **Reabrir para edição** em dias anteriores finalizados; mantém os registros e permite corrigir qualquer horário, inclusive a saída.
 - Marcação de folga para datas selecionadas.
 
 ### Visão mensal
@@ -91,7 +94,7 @@ Tipos de evento aceitos:
 - `resume`: retorno da pausa
 - `out`: saída final
 
-`dayStore` é um objeto indexado pela data (`YYYY-MM-DD`) e contém os registros diários, estado de fechamento e indicador `off`.
+`dayStore` é um objeto indexado pela data (`YYYY-MM-DD`) e contém os registros diários, estado de fechamento, indicador `off` e indicador `reopened` para dias reabertos para edição.
 
 `history` contém os resumos de jornadas finalizadas.
 
@@ -124,10 +127,14 @@ O backup JSON agrega as chaves conhecidas do app. A restauração valida o forma
 | `nextEvent()` | Determina o próximo evento de ponto |
 | `recordEvent()` | Registra um evento e atualiza estado |
 | `editEvent()` / `confirmModal()` | Edição e confirmação de horário manual |
+| `keyPress()` | Trata teclas numéricas, apagar e confirmar no teclado visual |
+| `removeSelectedPause()` | Remove uma pausa acidental; se houver retorno associado, remove o par completo |
 | `renderToday()` | Atualiza a tela Meu dia |
 | `renderMonth()` | Atualiza calendário e projeções |
 | `selectDate()` | Carrega uma data do `dayStore` e abre Meu dia |
 | `returnToToday()` | Recarrega o registro da data atual |
+| `reopenSelectedDay()` | Desbloqueia a edição de um dia histórico finalizado, preservando todos os horários |
+
 | `markSelectedDayOff()` | Marca a data selecionada como folga |
 | `clearSelectedDayOff()` | Remove a marcação de folga |
 | `toggleSelectedDayOff()` | Alterna a marcação de folga |
@@ -147,8 +154,9 @@ O backup JSON agrega as chaves conhecidas do app. A restauração valida o forma
 7. Uma folga manual (`off: true`) é excluída dos dias úteis planejados e da meta projetada de HE.
 8. Marcar folga não apaga eventos anteriores. Se houver trabalho registrado no dia de folga, os eventos continuam compondo o cálculo diário.
 9. A marcação de folga **não configura automaticamente adicional de trabalho em dia de descanso**. A regra de remuneração para trabalho em DSR/folga, domingos ou feriados precisa ser definida conforme contrato/convenção e implementada separadamente.
-10. Consulta histórica é identificada visualmente; os botões de registro automático ficam desabilitados. O usuário pode editar registros históricos.
-11. Voltar para hoje recarrega o objeto salvo para a data atual, sem usar o registro da data histórica selecionada.
+10. Um dia histórico finalizado pode ser reaberto para edição. O estado `reopened` é persistido; a saída continua como evento editável, e salvar sua correção recalcula o dia sem descartar os demais registros.
+11. Consulta histórica é identificada visualmente; os botões de registro automático ficam desabilitados. O usuário pode editar registros históricos.
+12. Voltar para hoje recarrega o objeto salvo para a data atual, sem usar o registro da data histórica selecionada.
 
 ## 8. Tema e design system
 

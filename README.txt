@@ -7,8 +7,8 @@ PUBLICAR:
 
 ARQUIVOS:
 - index.html: aplicação
-- DOCUMENTACAO.md: guia técnico, modelo de dados e regras atuais
+- DOCUMENTACAO.md: guia técnico e regras de negócio
 - netlify.toml: configuração Netlify
 
-DADOS: localStorage por navegador/dispositivo. Não existe sincronização em nuvem.
+DADOS: localStorage por navegador/dispositivo. Não há sincronização em nuvem.
 Exporte backups JSON periodicamente.
