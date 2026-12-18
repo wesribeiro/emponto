@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101d20">
-<title>Jornada 1.0 — Seu tempo tem valor</title>
+<title>Jornada 1.4 — Seu tempo tem valor</title>
 <style>
 :root{
  --canvas:#f4f5f8;--paper:#fff;--ink:#182235;--muted:#7b8495;--line:#e8eaf0;
@@ -534,6 +534,18 @@ html[data-mode="dark"] .off-day-banner{background:color-mix(in srgb,var(--mint-s
 .reopen-day-btn{flex:0 0 auto;border:1px solid var(--accent,var(--line));border-radius:10px;padding:9px 11px;background:var(--accent-soft,var(--paper));color:var(--accent-strong,var(--ink));font-size:9px;font-weight:850}
 .reopen-day-btn:disabled{opacity:.72;cursor:default}
 
+
+.app-dialog{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:22px}
+.app-dialog.open{display:flex}.app-dialog-backdrop{position:absolute;inset:0;background:rgba(3,12,16,.68);backdrop-filter:blur(7px)}
+.app-dialog-panel{position:relative;width:min(100%,390px);padding:24px 22px 18px;border:1px solid var(--line);border-radius:24px;background:var(--paper);color:var(--ink);box-shadow:0 24px 80px rgba(0,0,0,.28);animation:dialogIn .18s ease-out}
+.app-dialog-mark{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:var(--violet-soft);color:var(--navy);font-weight:900;margin-bottom:15px}
+.app-dialog-panel h3{font-size:17px;margin:0 0 8px}.app-dialog-panel p{font-size:13px;line-height:1.55;color:var(--muted);margin:0 0 20px;white-space:pre-line}
+.app-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.app-dialog-actions button{min-height:44px;border:0;border-radius:13px;font-weight:800;font-size:12px}
+.app-dialog-cancel{background:var(--canvas);color:var(--ink)}.app-dialog-confirm{background:var(--violet);color:#fff}
+.danger-btn{width:100%;min-height:44px;background:color-mix(in srgb,#d64d5b 12%,var(--paper));color:#c74754;border:1px solid color-mix(in srgb,#d64d5b 38%,var(--line))}
+@keyframes dialogIn{from{opacity:0;transform:translateY(9px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.app-dialog-panel{animation:none}}
+
 </style>
 </head>
 <body>
@@ -691,6 +703,11 @@ html[data-mode="dark"] .off-day-banner{background:color-mix(in srgb,var(--mint-s
      <div class="btn-row"><button class="btn primary" onclick="saveSettings()">Salvar configurações</button><button class="btn" onclick="restoreSettings()">Restaurar padrões</button></div>
     </article>
    </div>
+
+   <article class="card">
+    <div class="card-head"><div><h2>Dados do dia</h2><div class="theme-current">Apague os horários registrados hoje sem afetar outros dias.</div></div><span class="eyebrow">MANUTENÇÃO</span></div>
+    <button class="btn danger-btn" type="button" onclick="resetToday()">Limpar registros de hoje</button>
+   </article>
    <div class="alert" style="margin-top:10px">Padrões iniciais desta demonstração: 8h24 normais, 1h26 de meta de extras, divisor 210 e almoço de 1h40. Confirme o divisor, a jornada semanal e as regras do seu contrato ou convenção coletiva. Os alertas do aplicativo não substituem validação trabalhista.</div>
   </section>
  </main>
@@ -703,6 +720,19 @@ html[data-mode="dark"] .off-day-banner{background:color-mix(in srgb,var(--mint-s
  <button data-page="settings" onclick="navigate('settings')"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.3 1.1 1.8-.2.8 1.6 1.7.7.1 1.8 1.3 1.2-.6 1.7.6 1.7-1.3 1.2-.1 1.8-1.7.7-.8 1.6-1.8-.2L12 20.5l-1.3-1.1-1.8.2-.8-1.6-1.7-.7-.1-1.8L5 14.3l.6-1.7L5 10.9l1.3-1.2.1-1.8 1.7-.7.8-1.6 1.8.2z"/><circle cx="12" cy="12" r="3"/></svg></i><span>Ajustes</span></button>
 </nav>
 <div class="modal" id="modal"><div class="sheet"><div class="sheet-head"><h3 id="modalTitle">Registrar horário</h3><button onclick="closeModal()">×</button></div><div class="sheet-hint" id="modalHint">Digite no formato HH:MM</div><div class="key-display" id="keyDisplay">__:__</div><div class="key-grid" id="keyGrid"></div><div id="modalExtra"></div><div class="sheet-actions"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" onclick="confirmModal()">Confirmar</button></div></div></div>
+
+<div class="app-dialog" id="appDialog" aria-hidden="true">
+ <div class="app-dialog-backdrop" onclick="closeAppDialog(false)"></div>
+ <section class="app-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle">
+  <div class="app-dialog-mark"><span>J</span></div>
+  <h3 id="appDialogTitle">Confirmar ação</h3><p id="appDialogMessage"></p>
+  <div class="app-dialog-actions">
+   <button type="button" class="app-dialog-cancel" id="appDialogCancel" onclick="closeAppDialog(false)">Cancelar</button>
+   <button type="button" class="app-dialog-confirm" id="appDialogConfirm" onclick="closeAppDialog(true)">Confirmar</button>
+  </div>
+ </section>
+</div>
+
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -716,6 +746,24 @@ function nowMinutes(){const d=new Date();return d.getHours()*60+d.getMinutes()}
 function currency(n){return Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
 function dayDate(s){return new Date(s+'T12:00:00')}
 let dayStore={};
+
+let appDialogResolver=null;
+function showAppDialog(message,{title='Jornada',confirmText='Entendi',cancelText='Cancelar',confirmMode=false}={}){
+ const layer=$('appDialog');if(!layer)return Promise.resolve(false);
+ if(appDialogResolver)closeAppDialog(false);
+ $('appDialogTitle').textContent=title;$('appDialogMessage').textContent=message;
+ $('appDialogConfirm').textContent=confirmText;$('appDialogCancel').textContent=cancelText;
+ $('appDialogCancel').hidden=!confirmMode;layer.classList.add('open');layer.setAttribute('aria-hidden','false');
+ return new Promise(resolve=>{appDialogResolver=resolve});
+}
+function closeAppDialog(result){
+ const layer=$('appDialog');if(!layer||!appDialogResolver)return;
+ layer.classList.remove('open');layer.setAttribute('aria-hidden','true');
+ const resolve=appDialogResolver;appDialogResolver=null;resolve(!!result);
+}
+function appAlert(message,title='Atenção'){return showAppDialog(message,{title,confirmText:'Entendi'})}
+function appConfirm(message,title='Confirmar ação',confirmText='Confirmar'){return showAppDialog(message,{title,confirmText,cancelText:'Cancelar',confirmMode:true})}
+
 function persist(){
  try{
   localStorage.setItem('jornada_v3_cfg',JSON.stringify(cfg));
@@ -794,21 +842,32 @@ function calculate(){
  const leftNormal=Math.max(0,normal-s.worked),leftFull=Math.max(0,normal+heTarget-s.worked);
  let exitNormal=null,exitFull=null,returnAt=null,pauseElapsed=0,pauseRemaining=null;
  const isToday=day.date===todayISO(),now=isToday?nowMinutes():null;
- if(s.completionAt!==null)exitNormal=s.completionAt;
- else if(isToday&&s.open!==null)exitNormal=now+leftNormal;
- else if(s.activePause&&isToday){
+ const lunchRecorded=s.events.some(e=>e.type==='lunch');
+ const lunchReturned=s.events.some(e=>e.type==='returnLunch');
+ let mandatoryLunchRemaining=!lunchRecorded?Number(cfg.lunchDuration):0;
+ if(s.activePause&&s.activePause.kind==='lunch'&&isToday){
+  const elapsed=Math.max(0,now-s.activePause.start);
+  mandatoryLunchRemaining=Math.max(0,Number(cfg.lunchDuration)-elapsed);
+  pauseElapsed=elapsed;pauseRemaining=Number(cfg.lunchDuration)-elapsed;
+  returnAt=now+Math.max(0,pauseRemaining);
+ }else if(s.activePause&&isToday){
   const start=s.activePause.start;let elapsed=now-start;if(elapsed<0)elapsed+=1440;pauseElapsed=elapsed;
-  const duration=s.activePause.kind==='lunch'?Number(cfg.lunchDuration):Number(cfg.breakDuration);
-  if(duration>0){pauseRemaining=duration-elapsed;returnAt=start+duration;exitNormal=returnAt+leftNormal}
+  const duration=Number(cfg.breakDuration);
+  if(duration>0){pauseRemaining=duration-elapsed;returnAt=now+Math.max(0,pauseRemaining)}
  }
- if(isToday&&s.open!==null)exitFull=now+leftFull;
- else if(isToday&&s.activePause&&returnAt!==null)exitFull=returnAt+leftFull;
+ if(lunchReturned)mandatoryLunchRemaining=0;
+ const extraPauseRemaining=s.activePause&&s.activePause.kind==='pause'?Math.max(0,Number(cfg.breakDuration)-pauseElapsed):0;
+ if(s.completionAt!==null)exitNormal=s.completionAt+mandatoryLunchRemaining;
+ else if(isToday&&s.open!==null)exitNormal=now+leftNormal+mandatoryLunchRemaining+extraPauseRemaining;
+ else if(isToday&&s.activePause&&returnAt!==null)exitNormal=returnAt+leftNormal+(s.activePause.kind==='lunch'?0:mandatoryLunchRemaining);
+ if(isToday&&s.open!==null)exitFull=now+leftFull+mandatoryLunchRemaining+extraPauseRemaining;
+ else if(isToday&&s.activePause&&returnAt!==null)exitFull=returnAt+leftFull+(s.activePause.kind==='lunch'?0:mandatoryLunchRemaining);
  else if(s.state==='finished'&&s.finishedAt!==null)exitFull=s.finishedAt;
  return {...s,normal,heTarget,rate,normalMinutes,extraMinutes,normalValue,extraValue,normalPotential,extraPotential,totalPotential:normalPotential+extraPotential,totalValue:normalValue+extraValue,leftNormal,leftFull,exitNormal,exitFull,returnAt,pauseElapsed,pauseRemaining};
 }
 function recordEvent(type,time){
- if(day.date!==todayISO()){alert('Para dias anteriores, utilize Registrar manual ou edite um horário existente.');return}
- if(day.closed){alert('Esta jornada já foi finalizada. Edite um registro para reabri-la.');return}
+ if(day.date!==todayISO()){appAlert('Para dias anteriores, utilize Registrar manual ou edite um horário existente.');return}
+ if(day.closed){appAlert('Esta jornada já foi finalizada. Edite um registro para reabri-la.');return}
  day.events.push({type,time,created:Date.now()+Math.random()});day.events.sort((a,b)=>a.time.localeCompare(b.time));
  if(getIntervals().state==='finished')closeDayData();
  renderAll();
@@ -819,9 +878,21 @@ function closeDayData(){
  history.unshift({date:day.date,events:day.events,worked:c.worked,extra:c.extraMinutes,value:c.totalValue});
  dayStore[day.date]={date:day.date,events:day.events,closed:true};persist();
 }
-function registerNext(){const n=nextEvent();if(!n.type)return;recordEvent(n.type,formatClock(nowMinutes()))}
-function togglePause(){const s=getIntervals();if(day.closed||s.open===null){alert('A pausa pode ser iniciada durante um período de trabalho.');return}recordEvent('pause',formatClock(nowMinutes()))}
-function finishDay(){const s=getIntervals();if(s.open===null){alert('Não há um período de trabalho aberto.');return}recordEvent('out',formatClock(nowMinutes()))}
+async function registerNext(){
+ const n=nextEvent();if(!n.type)return;const time=formatClock(nowMinutes());
+ const ok=await appConfirm(`O horário ${time} será registrado como “${n.label.replace(/^Registrar /,'')}”. Deseja confirmar?`,'Confirmar registro',`Registrar às ${time}`);
+ if(ok)recordEvent(n.type,time);
+}
+async function togglePause(){
+ const state=getIntervals();if(day.closed||state.open===null){appAlert('A pausa só pode ser iniciada durante um período de trabalho.');return}
+ const time=formatClock(nowMinutes()),ok=await appConfirm(`Registrar o início da pausa às ${time}?`,'Confirmar pausa',`Registrar às ${time}`);
+ if(ok)recordEvent('pause',time);
+}
+async function finishDay(){
+ const state=getIntervals();if(state.open===null){appAlert('Não há um período de trabalho aberto.');return}
+ const time=formatClock(nowMinutes()),ok=await appConfirm(`Finalizar sua jornada registrando a saída às ${time}?`,'Finalizar jornada',`Finalizar às ${time}`);
+ if(ok)recordEvent('out',time);
+}
 function renderAll(){renderToday();renderMonth();renderHistory();persist()}
 function renderToday(){
  const c=calculate(),n=nextEvent(),now=new Date(),nowText=formatClock(nowMinutes());
@@ -833,7 +904,7 @@ function renderToday(){
  const offToggle=$('offToggleBtn');if(offToggle)offToggle.textContent=day.off?'✓ Remover marcação de folga':'☀ Marcar como folga';
  const summaryLabel=document.querySelector('.summary-clock span');if(summaryLabel)summaryLabel.textContent=historical?'Dia consultado · Resumo':'Horário atual · Resumo do dia';
  const offBanner=$('offDayBanner');if(offBanner)offBanner.hidden=!day.off;
- $('worked').textContent=formatHM(c.worked);$('dayValue').textContent=currency(c.totalValue);$('accumulated').textContent=currency(c.totalValue);$('extraTime').textContent=formatHM(c.extraMinutes);
+ $('worked').textContent=formatHM(c.worked);$('dayValue').textContent=currency(c.totalPotential);$('accumulated').textContent=currency(c.totalValue);$('extraTime').textContent=formatHM(c.extraMinutes);
  $('nextAction').querySelector('.action-name').textContent=n.label;$('nextAction').disabled=!n.type||day.closed||historical;
  const isWorking=c.open!==null;const isPaused=!!c.activePause;
  $('pauseAction').disabled=!isWorking||day.closed||historical;$('finishAction').disabled=!isWorking||day.closed||historical;
@@ -856,36 +927,36 @@ function renderToday(){
  $('alerts').innerHTML=alerts.map(a=>`<div class="alert error">${a}</div>`).join('');
 }
 function navigate(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='settings')loadSettingsForm();if(page==='month')renderMonth()}
-function openModal(options){modalState={...options,digits:(options.value||'').replace(':','')};$('modalTitle').textContent=options.title||'Registrar horário';$('modalHint').textContent=options.mode==='edit'?'Altere o horário. Todos os cálculos serão atualizados.':'Digite o horário no formato HH:MM.';updateKeyDisplay();$('keyGrid').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type="button" class="key ${k==='✓'?'confirm':''}" onclick="keyPress('${k}')">${k}</button>`).join('');$('modalExtra').innerHTML=options.mode==='manual'?`<select id="manualType">${['in','lunch','returnLunch','pause','resume','out'].map(t=>`<option value="${t}" ${t===options.type?'selected':''}>${labelType(t)}</option>`).join('')}</select>`:(options.mode==='edit'&&['pause','resume'].includes(options.type)?`<button type="button" class="remove-event-btn" onclick="removeSelectedPause()">Remover esta pausa</button>`:'');$('modal').classList.add('open')}
+function openModal(options){modalState={...options,digits:(options.value||'').replace(':','')};$('modalTitle').textContent=options.title||'Registrar horário';$('modalHint').textContent=options.mode==='edit'?'Altere o horário. Todos os cálculos serão atualizados.':'Digite o horário no formato HH:MM.';updateKeyDisplay();$('keyGrid').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type="button" class="key ${k==='✓'?'confirm':''}" onclick="keyPress('${k}')">${k}</button>`).join('');$('modalExtra').innerHTML=options.mode==='manual'?`<select id="manualType">${['in','lunch','returnLunch','pause','resume','out'].map(t=>`<option value="${t}" ${t===options.type?'selected':''}>${labelType(t)}</option>`).join('')}</select>`:(options.mode==='edit'?`<button type="button" class="remove-event-btn" onclick="removeSelectedEvent()">Remover este horário</button>`:'');$('modal').classList.add('open')}
 function updateKeyDisplay(){const d=(modalState.digits||'').padEnd(4,'_');$('keyDisplay').textContent=d.slice(0,2)+':'+d.slice(2)}
 function keyPress(k){if(k==='✓'){confirmModal();return}if(k==='⌫')modalState.digits=modalState.digits.slice(0,-1);else if(modalState.digits.length<4)modalState.digits+=k;updateKeyDisplay()}
 function closeModal(){$('modal').classList.remove('open')}
 function openManual(){openModal({mode:'manual',type:nextEvent().type||'out',title:'Registrar horário manualmente'})}
 function editEvent(index){const events=sortedEvents(),event=events[index];openModal({mode:'edit',index,eventId:event.created,type:event.type,value:event.time,title:'Editar '+labelType(event.type)})}
-function removeSelectedPause(){
- const selected=day.events.find(e=>e.created===modalState.eventId);
- if(!selected||!['pause','resume'].includes(selected.type))return;
- const ordered=sortedEvents(),pairs=[];let openPause=null;
+async function removeSelectedEvent(){
+ const selected=day.events.find(e=>e.created===modalState.eventId);if(!selected)return;
+ const ordered=sortedEvents(),pairs=[];let openPause=null,openLunch=null;
  for(const e of ordered){
   if(e.type==='pause')openPause=e;
   else if(e.type==='resume'&&openPause){pairs.push([openPause,e]);openPause=null}
+  else if(e.type==='lunch')openLunch=e;
+  else if(e.type==='returnLunch'&&openLunch){pairs.push([openLunch,e]);openLunch=null}
  }
- let removeIds=[selected.created];
- const pair=pairs.find(pair=>pair.some(e=>e.created===selected.created));
- if(pair)removeIds=pair.map(e=>e.created);
- const description=pair?'Este intervalo será removido por completo (início e retorno).':'O início desta pausa será removido.';
- if(!confirm(description+' Os cálculos e a previsão de saída serão atualizados. Continuar?'))return;
+ const pair=pairs.find(x=>x.some(e=>e.created===selected.created));
+ const removeIds=pair?pair.map(e=>e.created):[selected.created];
+ const ok=await appConfirm(pair?'O intervalo será removido por completo, incluindo início e retorno.':'Este horário será removido e os cálculos serão atualizados.','Remover horário','Remover');
+ if(!ok)return;
  day.events=day.events.filter(e=>!removeIds.includes(e.created));
- day.closed=getIntervals().state==='finished';
- history=history.filter(x=>x.date!==day.date);
- if(day.closed)closeDayData();
- closeModal();renderAll();persist();
+ day.closed=getIntervals().state==='finished'&&!day.reopened;history=history.filter(x=>x.date!==day.date);
+ if(day.closed)closeDayData();closeModal();renderAll();persist();
 }
+function removeSelectedPause(){return removeSelectedEvent()}
+
 
 function openTimeSetting(id){openModal({mode:'setting',setting:id,value:cfg[id],title:id==='daily'?'Jornada normal diária':'Meta diária de horas extras'})}
 function confirmModal(){
- const raw=modalState.digits||'';if(raw.length!==4){alert('Informe os quatro dígitos do horário.');return}
- const h=Number(raw.slice(0,2)),m=Number(raw.slice(2));if(h>23||m>59){alert('Horário inválido.');return}const value=raw.slice(0,2)+':'+raw.slice(2);
+ const raw=modalState.digits||'';if(raw.length!==4){appAlert('Informe os quatro dígitos do horário.');return}
+ const h=Number(raw.slice(0,2)),m=Number(raw.slice(2));if(h>23||m>59){appAlert('Horário inválido.');return}const value=raw.slice(0,2)+':'+raw.slice(2);
  if(modalState.mode==='setting'){cfg[modalState.setting]=value}
  else if(modalState.mode==='manual'){
   const type=$('manualType').value;
@@ -943,7 +1014,7 @@ function exportBackup(){
   a.href=url;a.download=`jornada-backup-${stamp}.json`;
   document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
   if($('backupStatus'))$('backupStatus').textContent='Backup exportado. Guarde o arquivo em outro local seguro.';
- }catch(err){alert('Não foi possível gerar o backup: '+err.message)}
+ }catch(err){appAlert('Não foi possível gerar o backup: '+err.message)}
 }
 function validateBackup(obj){
  if(!obj||obj.schema!==BACKUP_SCHEMA||obj.version!==BACKUP_VERSION||!obj.storage||typeof obj.storage!=='object')throw new Error('Arquivo não reconhecido como backup do Jornada.');
@@ -962,7 +1033,7 @@ async function importBackupFile(event){
  const file=event.target.files&&event.target.files[0];if(!file)return;
  try{
   const raw=await file.text(),obj=JSON.parse(raw),checked=validateBackup(obj);
-  if(!confirm('Restaurar este backup substituirá os dados atuais deste navegador. Recomenda-se exportar um backup atual antes. Deseja continuar?')){event.target.value='';return}
+  if(!await appConfirm('Esta restauração substituirá os dados atuais deste navegador. Exporte um backup atual antes de continuar.','Restaurar backup','Restaurar backup')){event.target.value='';return}
   // Clear only this app's known keys; unrelated localStorage data is preserved.
   JORNADA_STORAGE_KEYS.forEach(k=>localStorage.removeItem(k));
   JORNADA_STORAGE_KEYS.forEach(k=>{if(checked.storage[k]!==undefined)localStorage.setItem(k,checked.storage[k])});
@@ -970,14 +1041,23 @@ async function importBackupFile(event){
   if(day.date!==todayISO())day=dayStore[todayISO()]||{date:todayISO(),events:[],closed:false};
   persist();applyAppearance();loadSettingsForm();renderAll();
   if($('backupStatus'))$('backupStatus').textContent='Backup restaurado com sucesso. Os dados anteriores foram substituídos.';
-  alert('Backup restaurado com sucesso.');
- }catch(err){alert('Falha ao restaurar backup: '+err.message)}
+  appAlert('Backup restaurado com sucesso.');
+ }catch(err){appAlert('Falha ao restaurar backup: '+err.message)}
  finally{event.target.value=''}
 }
 
 function loadSettingsForm(){for(const id of Object.keys(cfg)){if($(id))$(id).value=cfg[id]}if($('userDisplayName'))$('userDisplayName').textContent=(cfg.displayName||'').trim()||'Jornada';$('hourRate').textContent='Hora normal: '+currency(hourlyRate())+' · Hora extra 50%: '+currency(hourlyRate()*1.5)}
-function saveSettings(){for(const id of ['salary','divisor','weekdayRate','holidayRate','lunchDuration','breakDuration','minLunch','maxExtra'])cfg[id]=Number($(id).value);cfg.displayName=($('displayName')?.value||'').trim().slice(0,40);if(cfg.divisor<=0||cfg.salary<0||parseTime(cfg.daily)===null||parseTime(cfg.daily)===0){alert('Confira salário, divisor e jornada.');return}persist();renderAll();loadSettingsForm();alert('Configurações salvas neste navegador.')}
-function restoreSettings(){if(!confirm('Restaurar os parâmetros iniciais?'))return;cfg={...DEFAULTS};persist();loadSettingsForm();renderAll()}
+function saveSettings(){for(const id of ['salary','divisor','weekdayRate','holidayRate','lunchDuration','breakDuration','minLunch','maxExtra'])cfg[id]=Number($(id).value);cfg.displayName=($('displayName')?.value||'').trim().slice(0,40);if(cfg.divisor<=0||cfg.salary<0||parseTime(cfg.daily)===null||parseTime(cfg.daily)===0){appAlert('Confira salário, divisor e jornada.');return}persist();renderAll();loadSettingsForm();appAlert('Configurações salvas neste navegador.')}
+async function restoreSettings(){if(!await appConfirm('Os parâmetros personalizados serão substituídos pelos valores iniciais.','Restaurar configurações','Restaurar'))return;cfg={...DEFAULTS};persist();loadSettingsForm();renderAll()}
+async function resetToday(){
+ const today=todayISO(),current=day.date===today?day:(dayStore[today]||{events:[]});
+ if(!current.events?.length){await appAlert('Não há horários registrados hoje para limpar.','Nada para limpar');return}
+ if(!await appConfirm('Todos os horários de hoje serão apagados. Suas configurações, temas e registros de outros dias permanecerão intactos.','Limpar registros de hoje','Limpar horários'))return;
+ day={date:today,events:[],closed:false,off:false,reopened:false};dayStore[today]={date:today,events:[],closed:false,off:false,reopened:false};
+ history=history.filter(r=>r.date!==today);persist();renderAll();navigate('today');
+ await appAlert('Os horários de hoje foram removidos. Você pode iniciar um novo registro.','Dia reiniciado');
+}
+
 function renderHistory(){const rows=[...history].sort((a,b)=>b.date.localeCompare(a.date));$('historyRows').innerHTML=rows.length?rows.map(r=>`<tr><td>${r.date}</td><td>${r.events.find(e=>e.type==='in')?.time||'—'}</td><td>${r.events.find(e=>e.type==='out')?.time||'—'}</td><td>${formatHM(r.worked)}</td><td>${formatHM(r.extra||0)}</td><td>${currency(r.value)}</td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--muted);padding:15px">Nenhuma jornada finalizada ainda.</td></tr>'}
 function renderMonth(){
  const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+monthOffset);const y=d.getFullYear(),m=d.getMonth(),count=new Date(y,m+1,0).getDate(),first=new Date(y,m,1).getDay();$('monthTitle').textContent=d.toLocaleDateString('pt-BR',{month:'short',year:'numeric'});
@@ -997,11 +1077,11 @@ function returnToToday(){
  day=saved?{date,events:(saved.events||[]).map(e=>({...e})),closed:!!saved.closed,off:!!saved.off,reopened:!!saved.reopened}:{date,events:[],closed:false,off:false,reopened:false};
  renderAll();navigate('today');
 }
-function reopenSelectedDay(){
- if(day.date===todayISO()){alert('A jornada de hoje já pode ser editada diretamente.');return}
+async function reopenSelectedDay(){
+ if(day.date===todayISO()){appAlert('A jornada de hoje já pode ser editada diretamente.');return}
  if(day.reopened)return;
- if(!day.events.length){alert('Este dia ainda não possui registros para reabrir.');return}
- if(!confirm('Reabrir este dia para edição? Os horários existentes serão preservados. Você poderá alterar a entrada, almoço, pausas e principalmente a saída.'))return;
+ if(!day.events.length){appAlert('Este dia ainda não possui registros para reabrir.');return}
+ if(!await appConfirm('Os horários existentes serão preservados. Você poderá alterar entrada, almoço, pausas e saída.','Reabrir dia','Reabrir'))return;
  day.closed=false;day.reopened=true;
  history=history.filter(x=>x.date!==day.date);
  persist();renderAll();renderMonth();
@@ -1012,9 +1092,9 @@ function selectDate(date){
  if(date===todayISO()&&!saved)day={date,events:[],closed:false,off:false,reopened:false};
  renderAll();navigate('today');
 }
-function markSelectedDayOff(){
- if(day.date<todayISO()&&day.events.length&&day.closed){alert('Este dia possui uma jornada finalizada. Edite os registros em vez de convertê-lo em folga.');return}
- if(day.events.length&&!confirm('Este dia já possui horários. Marcar como folga manterá os registros, mas eles não contarão para a projeção. Continuar?'))return;
+async function markSelectedDayOff(){
+ if(day.date<todayISO()&&day.events.length&&day.closed){appAlert('Este dia possui uma jornada finalizada. Edite os registros em vez de convertê-lo em folga.');return}
+ if(day.events.length&&!await appConfirm('Os registros serão preservados, mas esta data será excluída da projeção de dias trabalhados.','Marcar como folga','Marcar folga'))return;
  day.off=true;day.closed=false;persist();renderAll();renderMonth();
 }
 function clearSelectedDayOff(){day.off=false;persist();renderAll();renderMonth()}

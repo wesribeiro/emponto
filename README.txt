@@ -1,14 +1,15 @@
-JORNADA 1.3 — NETLIFY
+JORNADA 1.4 — NETLIFY
 
 PUBLICAR:
 1. Descompacte o ZIP.
-2. Envie a pasta Jornada_1_3_Netlify para https://app.netlify.com/drop.
+2. Envie a pasta Jornada_1_4_Netlify para https://app.netlify.com/drop.
 3. Não há build command; a raiz da pasta é o diretório publicado.
 
 ARQUIVOS:
 - index.html: aplicação
-- DOCUMENTACAO.md: guia técnico e regras de negócio
+- DOCUMENTACAO.md: documentação das regras e alterações
 - netlify.toml: configuração Netlify
 
-DADOS: localStorage por navegador/dispositivo. Não há sincronização em nuvem.
-Exporte backups JSON periodicamente.
+DADOS:
+A aplicação usa localStorage por navegador/dispositivo. Não existe sincronização em nuvem.
+Exporte backups JSON periodicamente antes de trocar de dispositivo ou limpar os dados do site.
